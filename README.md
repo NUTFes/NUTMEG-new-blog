@@ -38,9 +38,20 @@ npm run dev
 | `npm start`     | `npm run build` 後に生成物をプロダクションモードで実行 |
 | `npm run lint`  | ESLint による静的解析を実行 (`next lint`)     |
 | `npm test`      | Notion本文取得の回帰テストを実行（外部APIへの接続不要） |
+| `npm run test:smoke` | デプロイ済みの環境のページを確認（`SMOKE_BASE_URL` が必要） |
 
 Notion本文のテストでは、初回取得を超える長い記事、後から取得する表の行、
 新旧の応答形式、権限不足・不完全な応答、画像URLの署名を確認します。
+
+### スモークテスト
+
+デプロイ済みの URL にアクセスして、記事とプロジェクトの詳細ページが表示できることと、
+`og:image` の URL を確認します。500 のように Cloudflare 上でだけ起きる不具合は
+`npm test` では検知できないので、ページの描画に関わる変更ではプレビュー環境に対して実行してください。
+
+```bash
+SMOKE_BASE_URL=https://<プレビューの URL> npm run test:smoke
+```
 
 ## ディレクトリ構成 (抜粋)
 
