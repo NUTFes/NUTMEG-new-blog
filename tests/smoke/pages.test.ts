@@ -13,7 +13,10 @@ assert.ok(baseUrl, 'set SMOKE_BASE_URL to the deployed site to check');
 const OG_IMAGE_URL = new URL('/ogp.png', process.env.SMOKE_SITE_URL || 'https://blog.nutmeg.cloud').href;
 
 async function getPage(path: string) {
-  const response = await fetch(new URL(path, baseUrl), { signal: AbortSignal.timeout(60_000) });
+  const url = new URL(path, baseUrl);
+  const response = await fetch(url, { signal: AbortSignal.timeout(60_000) });
+  // 別の環境に転送されると、そちらのページを確認して通ってしまう。
+  assert.equal(new URL(response.url).origin, url.origin, `GET ${path} was redirected to ${response.url}`);
   assert.equal(response.status, 200, `GET ${path} returned ${response.status}`);
   const $ = load(await response.text());
   // script には Notion の本文データが入るので、画面の文言を調べる対象から外す。
