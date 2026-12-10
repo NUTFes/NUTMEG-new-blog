@@ -53,6 +53,13 @@ Notion本文のテストでは、初回取得を超える長い記事、後か�
 SMOKE_BASE_URL=https://<プレビューの URL> npm run test:smoke
 ```
 
+`og:image` は `https://blog.nutmeg.cloud/ogp.png` であることを確認します。
+確認先で `NEXT_PUBLIC_SITE_URL` を設定している場合は、同じ値を `SMOKE_SITE_URL` にも指定してください。
+
+```bash
+SMOKE_BASE_URL=https://<プレビューの URL> SMOKE_SITE_URL=https://<設定した URL> npm run test:smoke
+```
+
 ## ディレクトリ構成 (抜粋)
 
 ```
