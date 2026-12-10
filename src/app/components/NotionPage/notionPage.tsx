@@ -18,11 +18,12 @@ const NotionRenderer = dynamic(
 // Prism がグローバルに登録されず、サーバー描画で ReferenceError になって 500 を返していた（#63）。
 const Code = dynamic(
   () => import('react-notion-x/build/third-party/code').then((mod) => mod.Code),
-  { ssr: false }
+  { ssr: false, loading: () => <pre className="notion-code">読み込み中…</pre> }
 );
+// Equation は文中の数式にも使われるので、段落の中に置ける span にする。
 const Equation = dynamic(
   () => import('react-notion-x/build/third-party/equation').then((mod) => mod.Equation),
-  { ssr: false }
+  { ssr: false, loading: () => <span>読み込み中…</span> }
 );
 
 interface NotionPageProps {
