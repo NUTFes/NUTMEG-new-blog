@@ -55,6 +55,8 @@ SMOKE_BASE_URL=https://<プレビューの URL> npm run test:smoke
 
 `og:image` は `https://blog.nutmeg.cloud/ogp.png` であることを確認します。
 確認先で `NEXT_PUBLIC_SITE_URL` を設定している場合は、同じ値を `SMOKE_SITE_URL` にも指定してください。
+指定できるのは `https://` か `http://` で始まる URL です（アプリはそれ以外の値を無視して本番の URL を使うので、
+その場合は `SMOKE_SITE_URL` を指定しないでください）。
 
 ```bash
 SMOKE_BASE_URL=https://<プレビューの URL> SMOKE_SITE_URL=https://<設定した URL> npm run test:smoke
