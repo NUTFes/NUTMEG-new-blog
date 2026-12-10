@@ -22,7 +22,7 @@ export const metadata = {
   openGraph: {
     title: "NUTMEG",
     description: "多様な学生が活躍するプロジェクトチーム",
-    url: "https://blog.nutmeg.cloud",
+    url: "/",
     siteName: "NUTMEG",
     images: [
       {
