@@ -16,3 +16,9 @@ test('resolveSiteUrl falls back to the production URL when the value is missing 
     assert.equal(resolveSiteUrl(value).href, 'https://blog.nutmeg.cloud/', `value: ${JSON.stringify(value)}`);
   }
 });
+
+// Next.js は metadataBase のパスに相対パスを連結するので、パスが残ると
+// og:image が存在しない /blog/ogp.png を指してしまう
+test('resolveSiteUrl keeps only the origin of the given URL', () => {
+  assert.equal(resolveSiteUrl('https://example.com:8080/blog/?preview=1#top').href, 'https://example.com:8080/');
+});
