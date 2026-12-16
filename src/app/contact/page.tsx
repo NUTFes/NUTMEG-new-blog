@@ -7,7 +7,10 @@ export async function generateMetadata() {
   const host = requestHeaders.get('host');
   const protocol = requestHeaders.get('x-forwarded-proto') === 'http' ? 'http' : 'https';
   try {
-    return { metadataBase: host ? new URL(`${protocol}://${host}`) : undefined };
+    return {
+      metadataBase: host ? new URL(`${protocol}://${host}`) : undefined,
+      openGraph: { url: '/', images: ['/ogp.png'] },
+    };
   } catch {
     return {};
   }
