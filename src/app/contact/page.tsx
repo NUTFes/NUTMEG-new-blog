@@ -1,3 +1,18 @@
+import { headers } from 'next/headers';
+
+export const runtime = 'edge';
+
+export async function generateMetadata() {
+  const requestHeaders = await headers();
+  const host = requestHeaders.get('host');
+  const protocol = requestHeaders.get('x-forwarded-proto') === 'http' ? 'http' : 'https';
+  try {
+    return { metadataBase: host ? new URL(`${protocol}://${host}`) : undefined };
+  } catch {
+    return {};
+  }
+}
+
 const Contact = () => {
   return (
     <div className="flex flex-col justify-center items-center h-[70vh] text-center">
