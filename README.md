@@ -37,7 +37,7 @@ npm run dev
 | `npm run build` | 本番用に最適化された静的ファイルをビルド                |
 | `npm start`     | `npm run build` 後に生成物をプロダクションモードで実行 |
 | `npm run lint`  | ESLint による静的解析を実行 (`next lint`)     |
-| `npm test`      | Notion本文取得の回帰テストを実行（外部APIへの接続不要） |
+| `npm test`      | Notion 本文取得と OGP のテストを実行（外部 API への接続不要） |
 | `npm run test:smoke` | デプロイ済みの環境のページを確認（`SMOKE_BASE_URL` が必要） |
 
 Notion本文のテストでは、初回取得を超える長い記事、後から取得する表の行、
@@ -45,8 +45,10 @@ Notion本文のテストでは、初回取得を超える長い記事、後か�
 
 ### スモークテスト
 
-デプロイ済みの URL にアクセスして、記事とプロジェクトの詳細ページが表示できることと、
-`og:image` の URL を確認します。500 のように Cloudflare 上でだけ起きる不具合は
+デプロイ済みの URL にアクセスして、ブログ一覧のリンクにクエリがないこと、記事ページの
+タイトルと OGP が一致すること、クエリ付きの共有 URL でも canonical と `og:url` はクエリなしになること、
+OGP 画像が取得できて 5 MB 未満であることを確認します。トップとプロジェクト詳細の共通 OGP も確認します。
+500 のように Cloudflare 上でだけ起きる不具合は
 `npm test` では検知できないので、ページの描画に関わる変更ではプレビュー環境に対して実行してください。
 
 ```bash
@@ -54,6 +56,7 @@ SMOKE_BASE_URL=https://<プレビューの URL> npm run test:smoke
 ```
 
 `og:image` のオリジンは `SMOKE_BASE_URL` と一致することを確認します。
+Slack と Discord のカードの見た目は、各アプリに記事の URL を貼って確認してください。
 
 ## ディレクトリ構成 (抜粋)
 

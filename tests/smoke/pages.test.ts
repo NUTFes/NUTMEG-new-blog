@@ -1,55 +1,81 @@
-// デプロイ済みの環境に HTTP でアクセスして、ページの振る舞いを確かめる。
-// #63 の 500 は Cloudflare Workers 上でだけ起きたので、手元の単体テストでは検知できない。
 // 実行方法: SMOKE_BASE_URL=https://<確認したい URL> npm run test:smoke
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { load } from 'cheerio';
 
 const baseUrl = process.env.SMOKE_BASE_URL;
-// 未指定でスキップすると「通った」と読み違えるので、失敗させる。
-assert.ok(baseUrl, 'set SMOKE_BASE_URL to the deployed site to check');
+assert.ok(baseUrl, 'SMOKE_BASE_URL に確認するデプロイ先を指定してください');
 
-const OG_IMAGE_URL = new URL('/ogp.png', baseUrl).href;
+const siteOrigin = new URL(baseUrl).origin;
+const defaultImage = new URL('/ogp.png', siteOrigin).href;
+
+async function get(path: string | URL) {
+  return fetch(new URL(path, siteOrigin), { redirect: 'manual', signal: AbortSignal.timeout(60_000) });
+}
 
 async function getPage(path: string) {
-  // 転送を追うと、別の環境や別のページを確認して通ってしまうので、追わずに失敗させる。
-  const response = await fetch(new URL(path, baseUrl), { redirect: 'manual', signal: AbortSignal.timeout(60_000) });
+  const response = await get(path);
   assert.equal(response.status, 200, `GET ${path} returned ${response.status}`);
   const $ = load(await response.text());
-  // script には Notion の本文データが入るので、画面の文言を調べる対象から外す。
+  // 画面に表示される文言を確認するため、Notion の本文データを含む script を除く。
   $('script').remove();
-  return {
-    text: $('body').text(),
-    ogImage: $('meta[property="og:image"]').attr('content'),
-    firstLink: (prefix: string) => $(`a[href^="${prefix}"]`).first().attr('href'),
-  };
+  return $;
 }
 
-// 一覧の先頭を使うので、記事やプロジェクトが入れ替わってもテストを直さなくてよい。
-async function getFirstDetailPage(listPath: string) {
-  const list = await getPage(listPath);
-  // 記事のリンクには表示に使わない長いクエリが付くので、失敗時に読めるようパスだけにする。
-  const path = list.firstLink(`${listPath}/`)?.split('?')[0];
-  assert.ok(path, `no detail page link found on ${listPath}`);
-  return getPage(path);
-}
-
-test('top page has the OGP image of the site', async () => {
-  const page = await getPage('/');
-  assert.equal(page.ogImage, OG_IMAGE_URL);
+test('トップページの共通 OGP 画像はアクセス先と同じオリジンにある', async () => {
+  const $ = await getPage('/');
+  assert.equal($('meta[property="og:image"]').attr('content'), defaultImage);
 });
 
-test('an article page is displayed with the OGP image of the site', async () => {
-  const page = await getFirstDetailPage('/blogs');
-  // 取得に失敗した画面も 200 を返すので、中身も確かめる。
-  assert.doesNotMatch(page.text, /記事一覧の取得に失敗しました|記事が見つかりません|記事の読み込みに失敗しました|エラーが発生しました/);
-  assert.match(page.text, /公開日:/);
-  assert.equal(page.ogImage, OG_IMAGE_URL);
+test('ブログ一覧は共通画像を使い、記事のリンクにクエリを付けない', async () => {
+  const $ = await getPage('/blogs');
+  assert.equal($('title').text(), 'ブログ | NUTMEG');
+  assert.equal($('meta[property="og:url"]').attr('content'), new URL('/blogs', siteOrigin).href);
+  assert.equal($('meta[property="og:image"]').attr('content'), defaultImage);
+
+  const links = $('a[href^="/blogs/"]').map((_, link) => $(link).attr('href')).get();
+  assert.ok(links.length > 0, '記事リンクが見つかりません');
+  for (const link of links) assert.match(link, /^\/blogs\/[^/?#]+$/);
 });
 
-test('a project page is displayed with the OGP image of the site', async () => {
-  const page = await getFirstDetailPage('/projects');
-  assert.doesNotMatch(page.text, /プロジェクトが見つかりません|本文の読み込みに失敗しました/);
-  assert.match(page.text, /PM:/);
-  assert.equal(page.ogImage, OG_IMAGE_URL);
+test('記事の OGP が表示中のタイトルとクエリなしの URL を使い、画像は 5 MB 未満で取得できる', async () => {
+  const list = await getPage('/blogs');
+  const path = list('a[href^="/blogs/"]').first().attr('href');
+  assert.ok(path, '記事リンクが見つかりません');
+
+  // 共有済みのクエリ付き URL でも記事を表示し、メタデータにはクエリなしの URL を使う。
+  const articleUrl = new URL(path, siteOrigin);
+  const $ = await getPage(`${articleUrl.pathname}?title=old-shared-title`);
+  assert.doesNotMatch($('main').text(), /記事一覧の取得に失敗しました|記事が見つかりません|記事の読み込みに失敗しました|エラーが発生しました/);
+  assert.match($('main').text(), /公開日:/);
+  const title = $('main h2').first().text().trim();
+  assert.ok(title, '画面の記事タイトルが見つかりません');
+  assert.equal($('meta[property="og:title"]').attr('content'), title);
+  assert.equal($('meta[property="og:url"]').attr('content'), articleUrl.href);
+  assert.equal($('link[rel="canonical"]').attr('href'), articleUrl.href);
+
+  const imageUrl = $('meta[property="og:image"]').attr('content');
+  assert.ok(imageUrl, 'og:image が見つかりません');
+  assert.equal(new URL(imageUrl).origin, siteOrigin);
+  let image = await get(imageUrl);
+  if (image.status === 302) {
+    const location = image.headers.get('location');
+    assert.ok(location);
+    assert.equal(new URL(location, imageUrl).href, defaultImage);
+    image = await get(defaultImage);
+  }
+  assert.equal(image.status, 200);
+  assert.match(image.headers.get('content-type') ?? '', /^image\//i);
+  const size = (await image.arrayBuffer()).byteLength;
+  assert.ok(size > 0 && size < 5_000_000, `OGP 画像のサイズは ${size} バイトです`);
+});
+
+test('プロジェクト詳細が表示され、共通 OGP 画像を使う', async () => {
+  const list = await getPage('/projects');
+  const path = list('a[href^="/projects/"]').first().attr('href');
+  assert.ok(path, 'プロジェクトの詳細リンクが見つかりません');
+  const $ = await getPage(path);
+  assert.doesNotMatch($('body').text(), /プロジェクトが見つかりません|本文の読み込みに失敗しました/);
+  assert.match($('body').text(), /PM:/);
+  assert.equal($('meta[property="og:image"]').attr('content'), defaultImage);
 });
