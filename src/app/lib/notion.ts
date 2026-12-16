@@ -40,8 +40,7 @@ export async function getBlogThumbnailPost(id: string, source?: BlogDatabaseSour
   const page = pages.find((candidate) => candidate.id === id);
   if (!page) return undefined;
 
-  const thumbnail = getThumbnail(page.properties);
-  return { id: page.id, thumbnail: thumbnail?.url, thumbnailType: thumbnail?.type };
+  return { id: page.id, thumbnail: getThumbnail(page.properties) };
 }
 
 export async function getBlogPosts(): Promise<BlogPost[]> {
@@ -50,13 +49,11 @@ export async function getBlogPosts(): Promise<BlogPost[]> {
     return pages.map((notionPage) => {
       const authorName = getAuthor(notionPage.properties);
       const authorMember = members.find(m => m.nickname === authorName);
-      const thumbnail = getThumbnail(notionPage.properties);
 
       return {
         id: notionPage.id,
         title: getTitle(notionPage.properties),
-        thumbnail: thumbnail?.url,
-        thumbnailType: thumbnail?.type,
+        thumbnail: getThumbnail(notionPage.properties),
         publishedAt: getPublishedAt(notionPage.properties),
         slug: notionPage.id,
         tags: getTags(notionPage.properties),
@@ -135,7 +132,7 @@ function getTitle(properties: Record<string, NotionProperty>): string {
 }
 
 // サムネイル画像を取得する関数
-function getThumbnail(properties: Record<string, NotionProperty>) {
+function getThumbnail(properties: Record<string, NotionProperty>): BlogPost['thumbnail'] {
   // サムネ画像プロパティから画像URLを取得
   if (!properties || typeof properties !== 'object') {
     return undefined;

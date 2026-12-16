@@ -33,7 +33,7 @@ export default function BlogCard({ post }: BlogCardProps) {
         {/* {post.thumbnail && (
           <div className="relative h-48 w-full">
             <Image
-              src={post.thumbnail}
+              src={post.thumbnail.url}
               alt={post.title}
               fill
               className="object-cover"
@@ -45,7 +45,7 @@ export default function BlogCard({ post }: BlogCardProps) {
         {post.thumbnail ? (
           <div className="relative h-48 w-full">
             <Image
-              src={post.thumbnail}
+              src={post.thumbnail.url}
               alt={post.title}
               fill
               className="object-cover"

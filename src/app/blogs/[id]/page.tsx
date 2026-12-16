@@ -102,7 +102,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     {postData.thumbnail && (
       <div className="relative h-64">
         <Image
-          src={postData.thumbnail}
+          src={postData.thumbnail.url}
           alt={postData.title ?? ""}
           fill
           className="object-contain rounded-lg mb-4"

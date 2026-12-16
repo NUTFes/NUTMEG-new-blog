@@ -2,18 +2,18 @@ import type { BlogPost } from '../types/blog';
 import { getBlogThumbnailPost, type BlogDatabaseSource } from './notion';
 import { DEFAULT_OG_IMAGE } from './site-metadata';
 
-type ThumbnailPost = Pick<BlogPost, 'id' | 'thumbnail' | 'thumbnailType'>;
+type ThumbnailPost = Pick<BlogPost, 'id' | 'thumbnail'>;
 type FetchedImage = { body: ReadableStream<Uint8Array>; contentType: string };
 
 function getThumbnailUrls(post: ThumbnailPost) {
   if (!post.thumbnail) return undefined;
   try {
-    const original = new URL(post.thumbnail);
+    const original = new URL(post.thumbnail.url);
     if (original.protocol !== 'https:' && original.protocol !== 'http:') return undefined;
 
     const unsigned = new URL(original);
     unsigned.hash = '';
-    if (post.thumbnailType === 'file') unsigned.search = '';
+    if (post.thumbnail.type === 'file') unsigned.search = '';
     return { original: original.href, unsigned: unsigned.href };
   } catch {
     return undefined;

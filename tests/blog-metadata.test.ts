@@ -8,8 +8,10 @@ const post: BlogPost = {
   id: '43241f19-2063-801b-9f0a-c22f32b2454e',
   title: '技大祭の準備',
   summary: '開催に向けて、各チームの活動を紹介します。',
-  thumbnail: 'https://prod-files-secure.s3.us-west-2.amazonaws.com/workspace/file-a/image.png?X-Amz-Signature=first',
-  thumbnailType: 'file',
+  thumbnail: {
+    url: 'https://prod-files-secure.s3.us-west-2.amazonaws.com/workspace/file-a/image.png?X-Amz-Signature=first',
+    type: 'file',
+  },
   publishedAt: '2026-12-16',
   tags: ['技大祭', '活動報告'],
   author: '太郎',
