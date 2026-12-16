@@ -216,8 +216,8 @@ function getSummary(properties: Record<string, NotionProperty>): string {
     return '';  
   }
   const summaryProperty = properties['アブスト'];
-  if (summaryProperty?.type === 'rich_text' && Array.isArray(summaryProperty.rich_text) && summaryProperty.rich_text.length > 0) {
-    return summaryProperty.rich_text[0].plain_text || '';
+  if (summaryProperty?.type === 'rich_text' && Array.isArray(summaryProperty.rich_text)) {
+    return summaryProperty.rich_text.map((text) => text.plain_text).join('');
   }
   return '';
 }
