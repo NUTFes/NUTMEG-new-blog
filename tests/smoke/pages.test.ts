@@ -22,6 +22,13 @@ async function getPage(path: string) {
   return $;
 }
 
+async function assertImage(response: Response) {
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type') ?? '', /^image\//i);
+  const size = (await response.arrayBuffer()).byteLength;
+  assert.ok(size > 0 && size < 5_000_000, `OGP 画像のサイズは ${size} バイトです`);
+}
+
 test('トップページの共通 OGP 画像はアクセス先と同じオリジンにある', async () => {
   const $ = await getPage('/');
   assert.equal($('meta[property="og:image"]').attr('content'), defaultImage);
@@ -64,10 +71,22 @@ test('記事の OGP が表示中のタイトルとクエリなしの URL を使�
     assert.equal(new URL(location, imageUrl).href, defaultImage);
     image = await get(defaultImage);
   }
-  assert.equal(image.status, 200);
-  assert.match(image.headers.get('content-type') ?? '', /^image\//i);
-  const size = (await image.arrayBuffer()).byteLength;
-  assert.ok(size > 0 && size < 5_000_000, `OGP 画像のサイズは ${size} バイトです`);
+  await assertImage(image);
+});
+
+test('サムネイルのある記事はバージョン付きの画像ルートから直接 200 で配信される', async () => {
+  const list = await getPage('/blogs');
+  const path = list('a[href^="/blogs/"]').has('img.object-cover').first().attr('href');
+  assert.ok(path, '一覧にサムネイルのある記事が見つかりません');
+
+  const article = await getPage(path);
+  const imageUrl = article('meta[property="og:image"]').attr('content');
+  assert.ok(imageUrl, 'og:image が見つかりません');
+  const image = new URL(imageUrl);
+  assert.equal(image.origin, siteOrigin);
+  assert.equal(image.pathname, `${path}/og-image`);
+  assert.ok(image.searchParams.get('v'), '画像のバージョンが見つかりません');
+  await assertImage(await get(image));
 });
 
 test('プロジェクト詳細が表示され、共通 OGP 画像を使う', async () => {
