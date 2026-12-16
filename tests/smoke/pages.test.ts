@@ -55,6 +55,7 @@ test('a project page is displayed with the OGP image of the site', async () => {
   assert.equal(page.ogImage, OG_IMAGE_URL);
 });
 
+// OGP画像生成は実装・使用されていないためページを削除する
 test('GET /api/ogp returns 404', async () => {
   const response = await fetch(new URL('/api/ogp', baseUrl), { redirect: 'manual', signal: AbortSignal.timeout(60_000) });
   assert.equal(response.status, 404, `GET /api/ogp returned ${response.status}`);
