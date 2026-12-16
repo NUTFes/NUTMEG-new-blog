@@ -33,11 +33,13 @@ const cachedBlogPosts = unstable_cache(
 
       const authorName = getAuthor(notionPage.properties);
       const authorMember = members.find(m => m.nickname === authorName);
+      const thumbnail = getThumbnail(notionPage.properties);
 
       const post: BlogPost = {
         id: notionPage.id,
         title: getTitle(notionPage.properties),
-        thumbnail: getThumbnail(notionPage.properties),
+        thumbnail: thumbnail?.url,
+        thumbnailType: thumbnail?.type,
         publishedAt: getPublishedAt(notionPage.properties),
         slug: notionPage.id,
         tags: getTags(notionPage.properties),
@@ -52,7 +54,7 @@ const cachedBlogPosts = unstable_cache(
 
     return posts;
   },
-  ['getBlogPosts'],
+  ['getBlogPosts', 'thumbnail-type'],
   { revalidate: 300 },
 );
 
@@ -128,7 +130,7 @@ function getTitle(properties: Record<string, NotionProperty>): string {
 }
 
 // サムネイル画像を取得する関数
-function getThumbnail(properties: Record<string, NotionProperty>): string | undefined {
+function getThumbnail(properties: Record<string, NotionProperty>) {
   // サムネ画像プロパティから画像URLを取得
   if (!properties || typeof properties !== 'object') {
     return undefined;
@@ -139,9 +141,9 @@ function getThumbnail(properties: Record<string, NotionProperty>): string | unde
   if (thumbnailProperty?.type === 'files' && thumbnailProperty.files && Array.isArray(thumbnailProperty.files) && thumbnailProperty.files.length > 0) {
     const file = thumbnailProperty.files[0];
     if (file.type === 'file' && file.file?.url) {
-      return file.file.url;
+      return { type: file.type, url: file.file.url };
     } else if (file.type === 'external' && file.external?.url) {
-      return file.external.url;
+      return { type: file.type, url: file.external.url };
     }
   }
   
