@@ -1,7 +1,6 @@
 // デプロイ済みの環境に HTTP でアクセスして、ページの振る舞いを確かめる。
 // #63 の 500 は Cloudflare Workers 上でだけ起きたので、手元の単体テストでは検知できない。
 // 実行方法: SMOKE_BASE_URL=https://<確認したい URL> npm run test:smoke
-// 確認先で NEXT_PUBLIC_SITE_URL を設定しているときは、同じ値を SMOKE_SITE_URL に指定する。
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { load } from 'cheerio';
@@ -10,7 +9,7 @@ const baseUrl = process.env.SMOKE_BASE_URL;
 // 未指定でスキップすると「通った」と読み違えるので、失敗させる。
 assert.ok(baseUrl, 'set SMOKE_BASE_URL to the deployed site to check');
 
-const OG_IMAGE_URL = new URL('/ogp.png', process.env.SMOKE_SITE_URL || 'https://blog.nutmeg.cloud').href;
+const OG_IMAGE_URL = new URL('/ogp.png', baseUrl).href;
 
 async function getPage(path: string) {
   // 転送を追うと、別の環境や別のページを確認して通ってしまうので、追わずに失敗させる。
