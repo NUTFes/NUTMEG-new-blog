@@ -1,4 +1,5 @@
 import type { BlogPost } from '../types/blog';
+import { getBlogThumbnailPost, type BlogDatabaseSource } from './notion';
 import { DEFAULT_OG_IMAGE } from './site-metadata';
 
 type ThumbnailPost = Pick<BlogPost, 'id' | 'thumbnail' | 'thumbnailType'>;
@@ -76,8 +77,26 @@ export async function serveBlogOgImage(
     if (original) return imageResponse(original, 'no-store');
   }
 
+  return defaultImageResponse();
+}
+
+function defaultImageResponse(): Response {
   return new Response(null, {
     status: 302,
     headers: { location: DEFAULT_OG_IMAGE, 'cache-control': 'no-store' },
   });
+}
+
+export async function serveBlogOgImageForArticle(
+  id: string,
+  requestedVersion: string | null,
+  source?: BlogDatabaseSource,
+): Promise<Response> {
+  try {
+    const post = await getBlogThumbnailPost(id, source);
+    return serveBlogOgImage(post, requestedVersion, source?.fetcher);
+  } catch (error) {
+    console.error('Error fetching blog thumbnail:', error);
+    return defaultImageResponse();
+  }
 }

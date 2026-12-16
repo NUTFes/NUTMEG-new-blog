@@ -1,4 +1,4 @@
-import { Client } from '@notionhq/client';
+import { Client, collectPaginatedAPI } from '@notionhq/client';
 import { 
   BlogPost, 
   NotionPage, 
@@ -8,34 +8,51 @@ import {
 import { NotionPageClient } from './notion-page-client';
 import { ExtendedRecordMap } from 'notion-types';
 import { unstable_cache } from 'next/cache';
+import { getAllMembers } from './member';
 
 const notionAPI = new NotionPageClient();
 const notion = new Client({
   auth: process.env.INTEGRATION_TOKEN,
 });
 
-// ブログ記事を取得する関数
-import { getAllMembers } from './member';
+export interface BlogDatabaseSource {
+  databaseId: string;
+  fetcher: typeof fetch;
+}
 
-const cachedBlogPosts = unstable_cache(
-  async () => {
-    const response = await notion.databases.query({
-      database_id: process.env.BLOG_DATABASE_ID!,
-      sorts: [{ property: '日付', direction: 'descending' }],
-    });
+async function queryBlogPages(source?: BlogDatabaseSource): Promise<NotionPage[]> {
+  const databaseId = source?.databaseId ?? process.env.BLOG_DATABASE_ID;
+  if (!databaseId) throw new Error('BLOG_DATABASE_ID is not set');
 
-    const members = await getAllMembers(); // 全メンバー情報取得
+  const client = source ? new Client({ auth: process.env.INTEGRATION_TOKEN, fetch: source.fetcher }) : notion;
+  const pages = await collectPaginatedAPI(client.databases.query, {
+    database_id: databaseId,
+    sorts: [{ property: '日付', direction: 'descending' }],
+  });
+  return pages.filter((page) => page.object === 'page') as unknown as NotionPage[];
+}
 
-    const posts: BlogPost[] = [];
+const cachedBlogPages = unstable_cache(() => queryBlogPages(), ['blogPages'], { revalidate: 300 });
+const cachedBlogMembers = unstable_cache(getAllMembers, ['blogMembers'], { revalidate: 300 });
 
-    for (const page of response.results) {
-      const notionPage = page as unknown as NotionPage;
+export async function getBlogThumbnailPost(id: string, source?: BlogDatabaseSource) {
+  const pages = source ? await queryBlogPages(source) : await cachedBlogPages();
+  const page = pages.find((candidate) => candidate.id === id);
+  if (!page) return undefined;
 
+  const thumbnail = getThumbnail(page.properties);
+  return { id: page.id, thumbnail: thumbnail?.url, thumbnailType: thumbnail?.type };
+}
+
+export async function getBlogPosts(): Promise<BlogPost[]> {
+  try {
+    const [pages, members] = await Promise.all([cachedBlogPages(), cachedBlogMembers()]);
+    return pages.map((notionPage) => {
       const authorName = getAuthor(notionPage.properties);
       const authorMember = members.find(m => m.nickname === authorName);
       const thumbnail = getThumbnail(notionPage.properties);
 
-      const post: BlogPost = {
+      return {
         id: notionPage.id,
         title: getTitle(notionPage.properties),
         thumbnail: thumbnail?.url,
@@ -48,19 +65,7 @@ const cachedBlogPosts = unstable_cache(
         authorIcon: authorMember?.icon,
         authorSlug: authorMember?.id, // ← ここを追加
       };
-
-      posts.push(post);
-    }
-
-    return posts;
-  },
-  ['getBlogPosts', 'thumbnail-type'],
-  { revalidate: 300 },
-);
-
-export async function getBlogPosts(): Promise<BlogPost[]> {
-  try {
-    return await cachedBlogPosts();
+    });
   } catch (error) {
     console.error('Error fetching blog posts:', error);
     return [];
