@@ -2,8 +2,6 @@
 
 import dynamic from 'next/dynamic';
 import { ExtendedRecordMap } from 'notion-types';
-import { Code } from 'react-notion-x/build/third-party/code';
-import { Equation } from 'react-notion-x/build/third-party/equation';
 import { useEffect, useMemo, useState } from 'react';
 import { prepareRecordMapForRendering } from '../../lib/notion-record-map';
 import 'react-notion-x/src/styles.css';
@@ -13,6 +11,19 @@ import 'katex/dist/katex.min.css';
 const NotionRenderer = dynamic(
   () => import('react-notion-x').then((mod) => mod.NotionRenderer),
   { ssr: false }
+);
+
+// Code（prismjs）と Equation（KaTeX）はブラウザでだけ読み込む。
+// prismjs の言語ファイルはグローバルの Prism を前提にしているが、Cloudflare Workers では
+// Prism がグローバルに登録されず、サーバー描画で ReferenceError になって 500 を返していた（#63）。
+const Code = dynamic(
+  () => import('react-notion-x/build/third-party/code').then((mod) => mod.Code),
+  { ssr: false, loading: () => <pre className="notion-code">読み込み中…</pre> }
+);
+// Equation は文中の数式にも使われるので、段落の中に置ける span にする。
+const Equation = dynamic(
+  () => import('react-notion-x/build/third-party/equation').then((mod) => mod.Equation),
+  { ssr: false, loading: () => <span>読み込み中…</span> }
 );
 
 interface NotionPageProps {
