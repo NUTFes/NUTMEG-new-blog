@@ -54,3 +54,13 @@ test('a project page is displayed with the OGP image of the site', async () => {
   assert.match(page.text, /PM:/);
   assert.equal(page.ogImage, OG_IMAGE_URL);
 });
+
+// 指定された URL を取得する API は公開しないので、/api/ogp はクエリの有無によらず 404 になることを確かめる。
+const targetUrl = new URL('/contact', baseUrl).href;
+
+for (const path of ['/api/ogp', `/api/ogp?url=${encodeURIComponent(targetUrl)}`]) {
+  test(`GET ${path} returns 404`, async () => {
+    const response = await fetch(new URL(path, baseUrl), { redirect: 'manual', signal: AbortSignal.timeout(60_000) });
+    assert.equal(response.status, 404, `GET ${path} returned ${response.status}`);
+  });
+}
