@@ -1,0 +1,2 @@
+# 改行コードは LF に統一する。OS ごとの core.autocrlf の設定に左右されない。
+* text=auto eol=lf
