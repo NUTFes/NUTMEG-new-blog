@@ -7,11 +7,13 @@ Next.js **App Router** を採用しています。
 
 | ツール         | 推奨バージョン               |
 | ----------- | --------------------- |
-| **Node.js** | >= 22.16.0 (LTS 版を推奨) |
-| **npm**     | Node.js に同梱 (v11 以上推奨) |
+| **Node.js** | 22.23.4（[`.node-version`](./.node-version) で固定） |
+| **npm**     | Node.js に同梱 (v11 以上を推奨。v10 でも動くが、`npm install` で `package-lock.json` に差分が出ることがある) |
 | **Git**     | 2.34.1 以上                |
 
-> Node.js をまだインストールしていない場合は [nodejs.org](https://nodejs.org) から LTS 版をダウンロードすることをお勧めします。
+> Node.js の版は [`.node-version`](./.node-version) で固定しています。Cloudflare Pages のビルドも `.node-version` を読みます。
+> [mise](https://mise.jdx.dev) を使う場合は、リポジトリの直下で `mise install` を実行すると、固定した版が入ります（設定ファイルの信頼を求められたら `mise trust` を実行してください）。
+> mise を使わない場合は、[nodejs.org](https://nodejs.org) などから同じ版をインストールしてください。
 
 ## クイックスタート
 
