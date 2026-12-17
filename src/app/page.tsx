@@ -8,6 +8,7 @@ import NavigationButton from "./components/NavigationButton";
 // NotionのS3署名付きURLは1時間で期限切れになるため、毎回新しいURLを取得
 export const dynamic = 'force-dynamic';
 export const runtime = 'edge';
+export { generateSiteMetadata as generateMetadata } from './lib/request-metadata';
 import styles from "./Home.module.css"; // CSSファイルのインポート
 import FadeInSection from "./components/FadeInSection/FadeInSection";
 import Carousel from "./components/carousel";

@@ -1,3 +1,6 @@
+export const runtime = 'edge';
+export { generateSiteMetadata as generateMetadata } from '../lib/request-metadata';
+
 const Contact = () => {
   return (
     <div className="flex flex-col justify-center items-center h-[70vh] text-center">

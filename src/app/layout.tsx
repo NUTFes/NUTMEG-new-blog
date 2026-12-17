@@ -3,7 +3,7 @@
 import TopBar from './components/topbar';
 import Footer from './components/footer';
 import { Noto_Sans_JP } from 'next/font/google';
-import { resolveSiteUrl } from './lib/site-url';
+import { SITE_DESCRIPTION, SITE_NAME } from './lib/site-metadata';
 import './globals.css';
 
 const noto = Noto_Sans_JP({
@@ -12,27 +12,10 @@ const noto = Noto_Sans_JP({
 });
 
 export const metadata = {
-  // og:image などの相対パスを解決する基準の URL（無いと http://localhost:3000 になる。#63）
-  metadataBase: resolveSiteUrl(process.env.NEXT_PUBLIC_SITE_URL),
-  title: "NUTMEG",
-  description: "長岡技術科学大学、技大祭実行委員会情報局、NUTMEG の公式サイトです。",
+  title: SITE_NAME,
+  description: SITE_DESCRIPTION,
   icons: {
     icon: "/favicon.png",
-  },
-  openGraph: {
-    title: "NUTMEG",
-    description: "多様な学生が活躍するプロジェクトチーム",
-    url: "/",
-    siteName: "NUTMEG",
-    images: [
-      {
-        url: "/ogp.png",
-        width: 1200,
-        height: 630,
-      }
-    ],
-    locale: "ja_JP",
-    type: "website",
   },
     keywords: [
     "NUTMEG",

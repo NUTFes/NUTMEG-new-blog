@@ -1,7 +1,7 @@
 export interface BlogPost {
   id: string;
   title: string;
-  thumbnail?: string;
+  thumbnail?: { url: string; type: NotionFile['type'] };
   publishedAt?: string;
   tags?: string[];
   summary?: string;

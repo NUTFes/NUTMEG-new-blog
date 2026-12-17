@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { cache } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { getBlogPostMetadata } from '../../lib/blog-metadata';
 import { getNotionPage, getBlogPosts } from '../../lib/notion';
 import NotionPage from '../../../app/components/NotionPage/notionPage';
 import { BlogPost } from '../../types/blog';
@@ -9,27 +10,32 @@ import NavigationButton from '../../components/NavigationButton';
 
 interface BlogPostPageProps {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{
-    title?: string;
-    thumbnail?: string;
-    publishedAt?: string;
-    tags?: string;
-    summary?: string;
-    author?: string;
-  }>;
 }
 
 export const runtime = 'edge';
 
+const getArticlePosts = cache(getBlogPosts);
+const getArticleContent = cache(getNotionPage);
+
+export async function generateMetadata({ params }: BlogPostPageProps) {
+  try {
+    const { id } = await params;
+    const post = (await getArticlePosts()).find((article) => article.id === id);
+    if (post) await getArticleContent(id);
+    return await getBlogPostMetadata(post);
+  } catch {
+    return getBlogPostMetadata(undefined);
+  }
+}
+
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
   try {
     const { id } = await params;
-    const NOTION_PAGE_ID = id;
 
     // ブログ記事データを取得
     let allPosts: BlogPost[];
     try {
-      allPosts = await getBlogPosts();
+      allPosts = await getArticlePosts();
     } catch (error) {
       console.error('Failed to fetch blog posts:', error);
       return (
@@ -68,7 +74,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     // Notionページデータを取得
     let recordMap;
     try {
-      recordMap = await getNotionPage(NOTION_PAGE_ID);
+      recordMap = await getArticleContent(id);
     } catch (error) {
       console.error('Failed to fetch Notion page:', error);
       return (
@@ -96,7 +102,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     {postData.thumbnail && (
       <div className="relative h-64">
         <Image
-          src={postData.thumbnail}
+          src={postData.thumbnail.url}
           alt={postData.title ?? ""}
           fill
           className="object-contain rounded-lg mb-4"

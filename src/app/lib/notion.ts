@@ -1,4 +1,4 @@
-import { Client } from '@notionhq/client';
+import { Client, collectPaginatedAPI } from '@notionhq/client';
 import { 
   BlogPost, 
   NotionPage, 
@@ -8,33 +8,49 @@ import {
 import { NotionPageClient } from './notion-page-client';
 import { ExtendedRecordMap } from 'notion-types';
 import { unstable_cache } from 'next/cache';
+import { getAllMembers } from './member';
 
 const notionAPI = new NotionPageClient();
 const notion = new Client({
   auth: process.env.INTEGRATION_TOKEN,
 });
 
-// ブログ記事を取得する関数
-import { getAllMembers } from './member';
+export interface BlogDatabaseSource {
+  databaseId: string;
+  fetcher: typeof fetch;
+}
 
-const cachedBlogPosts = unstable_cache(
-  async () => {
-    const response = await notion.databases.query({
-      database_id: process.env.BLOG_DATABASE_ID!,
-      sorts: [{ property: '日付', direction: 'descending' }],
-    });
+async function queryBlogPages(source?: BlogDatabaseSource): Promise<NotionPage[]> {
+  const databaseId = source?.databaseId ?? process.env.BLOG_DATABASE_ID;
+  if (!databaseId) throw new Error('BLOG_DATABASE_ID is not set');
 
-    const members = await getAllMembers(); // 全メンバー情報取得
+  const client = source ? new Client({ auth: process.env.INTEGRATION_TOKEN, fetch: source.fetcher }) : notion;
+  const pages = await collectPaginatedAPI(client.databases.query, {
+    database_id: databaseId,
+    sorts: [{ property: '日付', direction: 'descending' }],
+  });
+  return pages.filter((page) => page.object === 'page') as unknown as NotionPage[];
+}
 
-    const posts: BlogPost[] = [];
+const cachedBlogPages = unstable_cache(() => queryBlogPages(), ['blogPages'], { revalidate: 300 });
+const cachedBlogMembers = unstable_cache(getAllMembers, ['blogMembers'], { revalidate: 300 });
 
-    for (const page of response.results) {
-      const notionPage = page as unknown as NotionPage;
+export async function getBlogThumbnailPost(id: string, source?: BlogDatabaseSource) {
+  const pages = source ? await queryBlogPages(source) : await cachedBlogPages();
+  const page = pages.find((candidate) => candidate.id === id);
+  if (!page) return undefined;
 
+  return { id: page.id, thumbnail: getThumbnail(page.properties) };
+}
+
+export async function getBlogPosts(): Promise<BlogPost[]> {
+  try {
+    const [pages, members] = await Promise.all([cachedBlogPages(), cachedBlogMembers()]);
+    return pages.map((notionPage) => {
       const authorName = getAuthor(notionPage.properties);
       const authorMember = members.find(m => m.nickname === authorName);
 
-      const post: BlogPost = {
+      return {
         id: notionPage.id,
         title: getTitle(notionPage.properties),
         thumbnail: getThumbnail(notionPage.properties),
@@ -46,19 +62,7 @@ const cachedBlogPosts = unstable_cache(
         authorIcon: authorMember?.icon,
         authorSlug: authorMember?.id, // ← ここを追加
       };
-
-      posts.push(post);
-    }
-
-    return posts;
-  },
-  ['getBlogPosts'],
-  { revalidate: 300 },
-);
-
-export async function getBlogPosts(): Promise<BlogPost[]> {
-  try {
-    return await cachedBlogPosts();
+    });
   } catch (error) {
     console.error('Error fetching blog posts:', error);
     return [];
@@ -110,7 +114,7 @@ export async function getNotionPage(pageId: string): Promise<ExtendedRecordMap> 
 
 // ==== ヘルパー関数群 ====
 // Notionのタイトルプロパティから値を取得
-function getTitle(properties: Record<string, NotionProperty>): string {
+export function getTitle(properties: Record<string, NotionProperty>): string {
   // Notionのタイトルプロパティから値を取得
   if (!properties || typeof properties !== 'object') {
     return 'Untitled';
@@ -120,15 +124,13 @@ function getTitle(properties: Record<string, NotionProperty>): string {
     (prop) => prop.type === 'title'
   );
   
-  if (titleProperty?.title?.[0]?.plain_text) {
-    return titleProperty.title[0].plain_text;
-  }
-  
-  return 'Untitled';
+  // Notion は書式の変わり目で配列を分けるので、全要素をつなげる。
+  const title = titleProperty?.title?.map((text) => text.plain_text).join('') ?? '';
+  return title || 'Untitled';
 }
 
 // サムネイル画像を取得する関数
-function getThumbnail(properties: Record<string, NotionProperty>): string | undefined {
+function getThumbnail(properties: Record<string, NotionProperty>): BlogPost['thumbnail'] {
   // サムネ画像プロパティから画像URLを取得
   if (!properties || typeof properties !== 'object') {
     return undefined;
@@ -139,9 +141,9 @@ function getThumbnail(properties: Record<string, NotionProperty>): string | unde
   if (thumbnailProperty?.type === 'files' && thumbnailProperty.files && Array.isArray(thumbnailProperty.files) && thumbnailProperty.files.length > 0) {
     const file = thumbnailProperty.files[0];
     if (file.type === 'file' && file.file?.url) {
-      return file.file.url;
+      return { type: file.type, url: file.file.url };
     } else if (file.type === 'external' && file.external?.url) {
-      return file.external.url;
+      return { type: file.type, url: file.external.url };
     }
   }
   
@@ -214,8 +216,8 @@ function getSummary(properties: Record<string, NotionProperty>): string {
     return '';  
   }
   const summaryProperty = properties['アブスト'];
-  if (summaryProperty?.type === 'rich_text' && Array.isArray(summaryProperty.rich_text) && summaryProperty.rich_text.length > 0) {
-    return summaryProperty.rich_text[0].plain_text || '';
+  if (summaryProperty?.type === 'rich_text' && Array.isArray(summaryProperty.rich_text)) {
+    return summaryProperty.rich_text.map((text) => text.plain_text).join('');
   }
   return '';
 }
