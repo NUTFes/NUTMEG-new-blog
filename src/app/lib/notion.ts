@@ -114,7 +114,7 @@ export async function getNotionPage(pageId: string): Promise<ExtendedRecordMap> 
 
 // ==== ヘルパー関数群 ====
 // Notionのタイトルプロパティから値を取得
-function getTitle(properties: Record<string, NotionProperty>): string {
+export function getTitle(properties: Record<string, NotionProperty>): string {
   // Notionのタイトルプロパティから値を取得
   if (!properties || typeof properties !== 'object') {
     return 'Untitled';
@@ -124,11 +124,9 @@ function getTitle(properties: Record<string, NotionProperty>): string {
     (prop) => prop.type === 'title'
   );
   
-  if (titleProperty?.title?.[0]?.plain_text) {
-    return titleProperty.title[0].plain_text;
-  }
-  
-  return 'Untitled';
+  // Notion は書式の変わり目で配列を分けるので、全要素をつなげる。
+  const title = titleProperty?.title?.map((text) => text.plain_text).join('') ?? '';
+  return title || 'Untitled';
 }
 
 // サムネイル画像を取得する関数
